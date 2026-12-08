@@ -90,6 +90,21 @@ menu "Breezedude GS board"
         help
             Heltec V3 uses a 390k/100k divider; measured ratio is 4.9.
 
+    config BDGS_PIN_INA219_SDA
+        int "Default I2C SDA pin for the optional INA219 power monitor"
+        default 41 if IDF_TARGET_ESP32S3
+        default 6 if IDF_TARGET_ESP32C6
+        default 41
+        help
+            Used while the station setting holds no pin of its own. The pins can
+            be changed in the web interface.
+
+    config BDGS_PIN_INA219_SCL
+        int "Default I2C SCL pin for the optional INA219 power monitor"
+        default 42 if IDF_TARGET_ESP32S3
+        default 7 if IDF_TARGET_ESP32C6
+        default 42
+
 endmenu
 
 menu "Breezedude GS features"

@@ -21,6 +21,7 @@ idf_component_register(
         "web/bd_snapshot.cpp"
         "web/bd_console.cpp"
         "power/bd_power.cpp"
+        "power/ina219.cpp"
         "storage/bd_storage.cpp"
         "storage/bd_fwstore.cpp"
         "ota/bd_fwupdate.cpp"
@@ -32,6 +33,7 @@ idf_component_register(
         app_update
         bootloader_support
         driver
+        esp_driver_i2c
         esp_app_format
         esp_http_client
         esp_http_server

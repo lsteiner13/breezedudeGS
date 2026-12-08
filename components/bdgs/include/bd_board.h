@@ -36,6 +36,7 @@ bool bd_board_button_pressed(void);
 // the configuration" check is separate and runs before this is started.
 typedef void (*bd_button_cb_t)(void);
 void bd_board_button_start(bd_button_cb_t on_press);
+void bd_board_vext(bool enable);   // enable=true -> rail ON (active-low: drive LOW)
 
 // 16 bit station id derived from the efuse MAC, same value the Arduino build
 // used for the FANET address and the AP SSID suffix.

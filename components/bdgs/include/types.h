@@ -51,15 +51,26 @@ struct Settings {
   // Diagnostic reports to Breezedude (net/bd_diag.cpp), on unless switched off.
   bool disableDiagnostics;
 
+  // Optional INA219 current/voltage monitor on I2C (power/ina219.cpp). Carved
+  // out of reserved[], so blobs saved before hold zeros here: off, default pins.
+  // The pins are stored as GPIO numbers, 0 meaning "board default" (GPIO0 is
+  // never a usable I2C pin here), see bd_power_ina219_sda()/_scl().
+  bool ina219Enabled;
+  uint8_t ina219Sda;
+  uint8_t ina219Scl;
+
   // Reserved for future settings, always zero. New fields are carved out of
   // this array so sizeof(Settings) stays fixed, and they must treat 0 as their
   // default: every blob saved before the field existed holds zeros here. (A
   // setting whose natural default is "on" gets an inverted name, e.g.
   // disableXyz.) Sized so the struct ends without tail padding.
-  uint8_t reserved[15];
+  uint8_t reserved[12];
 
   Settings() {
    memset(reserved, 0, sizeof(reserved));
+   ina219Enabled = false;
+   ina219Sda = 0;
+   ina219Scl = 0;
    memset(passSalt, 0, sizeof(passSalt));
    memset(passHash, 0, sizeof(passHash));
    disableDiagnostics = false;
@@ -97,7 +108,10 @@ static_assert(offsetof(Settings, apAutoOff) == 374, "Settings layout changed - s
 static_assert(offsetof(Settings, solarPowered) == 375, "Settings layout changed - stored settings would shift");
 static_assert(offsetof(Settings, passSalt) == 376, "Settings layout changed - stored settings would shift");
 static_assert(offsetof(Settings, disableDiagnostics) == 424, "Settings layout changed - stored settings would shift");
-static_assert(offsetof(Settings, reserved) == 425, "Settings layout changed - stored settings would shift");
+static_assert(offsetof(Settings, ina219Enabled) == 425, "Settings layout changed - stored settings would shift");
+static_assert(offsetof(Settings, ina219Sda) == 426, "Settings layout changed - stored settings would shift");
+static_assert(offsetof(Settings, ina219Scl) == 427, "Settings layout changed - stored settings would shift");
+static_assert(offsetof(Settings, reserved) == 428, "Settings layout changed - stored settings would shift");
 static_assert(sizeof(Settings) == 440, "Settings size changed - carve new fields out of reserved[]");
 
 

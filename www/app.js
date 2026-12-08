@@ -416,6 +416,21 @@ function renderKpis() {
     const trend = batteryTrend();
     setText('kpiBatterySub', `about ${socFromVoltage(battery)} %` + (trend ? ' · ' + trend : ''));
   }
+
+  // INA219 power monitor (optional): shown while enabled, "no data" until it answers.
+  const ina = s && s.ina219;
+  $('kpiPowerCard').hidden = !(state.config && state.config.ina219Enabled);
+  if (ina && Number.isFinite(ina.a)) {
+    $('kpiPower').innerHTML = `${ina.a.toFixed(3)}<span class="unit">A</span>`;
+    setText('kpiPowerSub', `${ina.v.toFixed(2)} V · ${ina.w.toFixed(2)} W`);
+    if (Number.isFinite(ina.e)) {
+      setText('kpiEnergy', `E: ${ina.e.toFixed(3)} Wh`);
+    }
+  } else {
+    setText('kpiPower', '-');
+    setText('kpiPowerSub', 'no data');
+    setText('kpiEnergy', 'E: - Wh');
+  }
 }
 
 // --------------------------------------------------------------- info/system --
@@ -1410,11 +1425,13 @@ function expireRecords() {
 // Fields edited on the Settings tab; saved together through the save bar.
 const SETTINGS_FIELDS = ['deviceName', 'lat', 'lon', 'elevation', 'sendAPRS', 'aprsServer', 'aprsPort',
   'sendBreezedude', 'sendDiagnostics', 'receiveFanet', 'receiveFlarm', 'receiveAdsl', 'flarmDutyProfile', 'batteryPowered',
-  'solarPowered', 'sleepScheduleEnabled', 'sleepOffTime', 'sleepOnTime'];
+  'solarPowered', 'sleepScheduleEnabled', 'sleepOffTime', 'sleepOnTime',
+  'ina219Enabled', 'ina219Sda', 'ina219Scl'];
 // Saved with save_settings too, but immediately, from the System tab.
 const UPDATE_FIELDS = ['autoUpdate', 'updateBranch'];
 const WIFI_FIELDS = ['sta_ssid', 'sta_password', 'ap_ssid', 'ap_password', 'keepAP', 'apAutoOff'];
-const NUMERIC_FIELDS = new Set(['lat', 'lon', 'elevation', 'aprsPort', 'flarmDutyProfile']);
+const NUMERIC_FIELDS = new Set(['lat', 'lon', 'elevation', 'aprsPort', 'flarmDutyProfile',
+  'ina219Sda', 'ina219Scl']);
 
 function readField(id) {
   const el = $(id);
@@ -1509,6 +1526,7 @@ function updateFormUi() {
   const battery = readField('batteryPowered');
   $('batteryFields').hidden = !battery;
   $('sleepFields').hidden = !readField('sleepScheduleEnabled');
+  $('ina219Fields').hidden = !readField('ina219Enabled');
   $('batteryApWarning').hidden = !(battery && readField('keepAP'));
 
   const dirty = settingsDirty();

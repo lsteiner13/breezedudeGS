@@ -82,6 +82,13 @@
       <div class="kpi-value" id="kpiBattery">-</div>
       <div class="kpi-sub" id="kpiBatterySub">&nbsp;</div>
     </div>
+    <div class="card kpi" id="kpiPowerCard" hidden>
+      <div class="kpi-label">Current</div>
+      <div class="kpi-value" id="kpiPower">-</div>
+      <div class="kpi-sub" id="kpiPowerSub">&nbsp;</div>
+      <div class="kpi-sub" id="kpiEnergy">E: - Wh</div>
+      <button class="btn small" onclick="wsSend({cmd:'reset_energy'})">Reset Energy</button>
+    </div>
     <div class="card kpi">
       <div class="kpi-label">Uptime</div>
       <div class="kpi-value" id="kpiUptime">-</div>
@@ -430,6 +437,20 @@
             <label for="sleepOnTime">On at</label>
             <input type="time" id="sleepOnTime">
           </div>
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="ina219Enabled">
+        <span class="text">INA219 power monitor<small>Optional I2C sensor with 0.1&nbsp;&#937; shunt. Shows current and power, sends them to OGN and replaces the battery divider reading while it works.</small></span>
+      </label>
+      <div class="form-grid indent" id="ina219Fields">
+        <div class="field">
+          <label for="ina219Sda">SDA (GPIO)</label>
+          <input type="number" step="1" min="1" max="48" id="ina219Sda">
+        </div>
+        <div class="field">
+          <label for="ina219Scl">SCL (GPIO)</label>
+          <input type="number" step="1" min="1" max="48" id="ina219Scl">
         </div>
       </div>
       <p class="hint warn" id="batteryApWarning" hidden>"Access Point (AP) always on" costs about 100 mA - not suitable for a battery.</p>

@@ -1,5 +1,6 @@
 #include "aprs.h"
 #include "bd_radio.h"
+#include "bd_power.h"
 
 extern void aprsconsole_print(String in);
 
@@ -438,9 +439,29 @@ void Aprs::setBattVoltage(float battVoltage) {
     _BattVoltage = battVoltage;
 }
 
+void Aprs::setIna219Data(float voltage, float current, float power) {
+    _InaVoltage = voltage;
+    _InaCurrent = current;
+    _InaPower = power;
+}
+
 String Aprs::buildReceiverStatusBody(const String& note) {
     String body = "BDGS:" + _version + " UP:" + String(millis() / 60000) + "min";
-    if (!isnan(_BattVoltage)) {
+    if (!isnan(_InaVoltage) && !isnan(_InaCurrent)) {
+        // INA219 available: B:<volts>V, <amps>A and the power as P:<watts>W.
+        // The voltage replaces the plain "B:" token below.
+        char inaBuf[80];
+        int n = snprintf(inaBuf, sizeof(inaBuf), " B:%.2fV %+.3fA", _InaVoltage, _InaCurrent);
+        if (!isnan(_InaPower) && n > 0 && n < (int)sizeof(inaBuf)) {
+            snprintf(inaBuf + n, sizeof(inaBuf) - n, " P:%.2fW", _InaPower);
+        }
+        // Netto-Energie anhängen
+        float netWh = bd_power_get_net_energy_wh();
+        if (!isnan(netWh) && n > 0 && n < (int)sizeof(inaBuf)) {
+            snprintf(inaBuf + n, sizeof(inaBuf) - n, " E:%.3fWh", netWh);
+        }
+        body += inaBuf;
+    } else if (!isnan(_BattVoltage)) {
         char battBuf[16];
         snprintf(battBuf, sizeof(battBuf), " B:%.2fV", _BattVoltage);
         body += battBuf;

@@ -45,7 +45,7 @@ void bd_board_init(void) {
   }
   if (BD_PIN_ADC_CTRL >= 0) {
     pinMode(BD_PIN_ADC_CTRL, OUTPUT);
-    digitalWrite(BD_PIN_ADC_CTRL, 0);
+    digitalWrite(BD_PIN_ADC_CTRL, 1);  // divider off (active low)
   }
 
   if (!s_led_timer) {
@@ -68,6 +68,12 @@ void bd_board_led_blink(uint32_t on_ms) {
   bd_board_led(true);
   esp_timer_stop(s_led_timer);
   esp_timer_start_once(s_led_timer, (uint64_t)on_ms * 1000ULL);
+}
+
+void bd_board_vext(bool enable) {
+  if (BD_PIN_VEXT_CTRL < 0) return;
+  // Active low: enable=true -> write 0 (LOW), enable=false -> write 1 (HIGH)
+  digitalWrite(BD_PIN_VEXT_CTRL, enable ? 0 : 1);
 }
 
 bool bd_board_button_pressed(void) {

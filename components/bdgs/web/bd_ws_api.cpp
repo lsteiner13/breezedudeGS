@@ -26,6 +26,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "helper.h"
+#include "ina219.h"
 
 static const char* TAG = "wsapi";
 
@@ -364,6 +365,19 @@ size_t bd_ws_status_json(char* out, size_t cap) {
     if (!isnan(voltage)) resp["battery"] = roundf(voltage * 1000.0f) / 1000.0f;
   }
 
+  // INA219 power monitor: present while enabled, without v/a/w until it delivers.
+  if (settings.ina219Enabled) {
+    JsonObject ina = resp["ina219"].to<JsonObject>();
+    float inaV, inaA, inaW;
+    if (bd_power_ina219_values(&inaV, &inaA, &inaW)) {
+      ina["v"] = roundf(inaV * 100.0f) / 100.0f;
+      ina["a"] = roundf(inaA * 1000.0f) / 1000.0f;
+      ina["w"] = roundf(inaW * 100.0f) / 100.0f;
+    }
+    // Netto-Energie mitliefern (0.001 Wh Auflösung)
+    ina["e"] = roundf(bd_power_get_net_energy_wh() * 1000.0f) / 1000.0f;
+  }
+
   const size_t len = serializeJson(resp, out, cap);
   return len < cap ? len : 0;
 }
@@ -534,6 +548,9 @@ void bd_ws_handle_command(int fd, const char* data, size_t len) {
     resp["elevation"] = settings.elevation;
     resp["batteryPowered"] = settings.batteryPowered;
     resp["solarPowered"] = settings.solarPowered;
+    resp["ina219Enabled"] = settings.ina219Enabled;
+    resp["ina219Sda"] = bd_power_ina219_sda();
+    resp["ina219Scl"] = bd_power_ina219_scl();
     resp["sleepScheduleEnabled"] = settings.sleepScheduleEnabled;
     resp["sleepOffTime"] = formatMinutesAsTime(settings.sleepOffMinutes);
     resp["sleepOnTime"] = formatMinutesAsTime(settings.sleepOnMinutes);
@@ -670,6 +687,26 @@ void bd_ws_handle_command(int fd, const char* data, size_t len) {
     settings.sleepOffMinutes = parseTimeToMinutes(doc["sleepOffTime"], settings.sleepOffMinutes);
     settings.sleepOnMinutes = parseTimeToMinutes(doc["sleepOnTime"], settings.sleepOnMinutes);
 
+    // INA219: only accept pins that are usable for I2C, otherwise keep the sensor off.
+    bool inaPinsRejected = false;
+    bool inaChanged = false;
+    {
+      const bool newInaEnabled = doc["ina219Enabled"].as<bool>();
+      const int newInaSda = doc["ina219Sda"].isNull() ? bd_power_ina219_sda() : doc["ina219Sda"].as<int>();
+      const int newInaScl = doc["ina219Scl"].isNull() ? bd_power_ina219_scl() : doc["ina219Scl"].as<int>();
+      const bool pinsOk = ina219ValidPins(newInaSda, newInaScl);
+      if (newInaEnabled && !pinsOk) {
+        inaPinsRejected = true;
+      } else if (pinsOk) {
+        inaChanged = (newInaSda != bd_power_ina219_sda()) || (newInaScl != bd_power_ina219_scl());
+        settings.ina219Sda = (uint8_t)newInaSda;
+        settings.ina219Scl = (uint8_t)newInaScl;
+      }
+      const bool effectiveInaEnabled = newInaEnabled && !inaPinsRejected;
+      inaChanged = inaChanged || (effectiveInaEnabled != settings.ina219Enabled);
+      settings.ina219Enabled = effectiveInaEnabled;
+    }
+
     bool requiredSetupComplete =
         hasRequiredSetupValues(settings.deviceName, settings.latitude, settings.longitude);
     bool requestedSendAprs = doc["sendAPRS"].as<bool>();
@@ -701,6 +738,13 @@ void bd_ws_handle_command(int fd, const char* data, size_t len) {
 
     save_preferences();
 
+    if (inaChanged) bd_power_reconfigure_ina219();
+    if (inaPinsRejected) {
+      bd_ws_send(fd,
+                 "{\"msg\":\"INA219 stays off: SDA and SCL must be two different free GPIOs (not "
+                 "radio, LED, button, battery sensing, USB or console).\"}");
+    }
+
     if (setupIncomplete) {
       bd_ws_send(fd,
                  "{\"msg\":\"APRS und Send-to-Breezedude bleiben deaktiviert: Bitte Name sowie "
@@ -717,6 +761,14 @@ void bd_ws_handle_command(int fd, const char* data, size_t len) {
       bd_ws_send(fd, "{\"msg\":\"Update branch changed. Checking for updates...\"}");
       onUpdateBranchChanged();
     }
+  }
+
+  else if (strcmp(cmd, "reset_energy") == 0) {
+    bd_power_reset_net_energy_wh();
+    JsonDocument resp;
+    resp["msg"] = "Netto-Energiezähler zurückgesetzt";
+    reply(fd, resp);
+    return;
   }
 
   else if (strcmp(cmd, "set_ota_verbose") == 0) {
