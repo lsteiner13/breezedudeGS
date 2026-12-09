@@ -158,6 +158,9 @@ static float read_battery() {
       s_adc_ctrl_on = higher;
       ESP_LOGI(TAG, "battery divider is enabled by a %s level (low %.2f V, high %.2f V)",
                higher ? "high" : "low", lowVoltage, highVoltage);
+      webconsole_print("Battery divider is enabled by a " +
+                  String(higher ? "high" : "low") + " level (low " +
+                  String(lowVoltage, 2) + " V, high " + String(highVoltage, 2) + " V)");
     }
     // measure_battery() leaves the opposite of the level it tried on the pin.
     if (s_adc_ctrl_on >= 0) digitalWrite(BD_PIN_ADC_CTRL, !s_adc_ctrl_on);
