@@ -203,14 +203,17 @@ static bool fetch_manifest(FwManifestEntry* out) {
     // and the Arduino side leaves its filesystem alone.
     const char* fs = entry["www"] | "";
     if (!*fs) fs = entry["littlefs"] | "";
-    if (!*host || !*bin) break;
+    // "bin"/"www" may also be complete URLs (self-hosted https, e.g. GitHub
+    // Pages); host and port are then not needed.
+    auto is_url = [](const char* p) { return strncmp(p, "http://", 7) == 0 || strncmp(p, "https://", 8) == 0; };
+    if (!*bin || (!*host && !is_url(bin))) break;
 
     String base = String("http://") + host;
     if (port != 80) base += ":" + String((unsigned long)port);
 
     out->version = normalize_online_version(String(entry["version"] | ""));
-    out->binUrl = base + bin;
-    out->fsUrl = *fs ? (base + fs) : String();
+    out->binUrl = is_url(bin) ? String(bin) : base + bin;
+    out->fsUrl = !*fs ? String() : (is_url(fs) ? String(fs) : base + fs);
     out->valid = true;
     return true;
   }

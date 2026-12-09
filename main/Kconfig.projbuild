@@ -126,7 +126,11 @@ menu "Breezedude GS features"
 
     config BDGS_FW_MANIFEST_URL
         string "Ground station firmware manifest (self update)"
-        default "http://fanet.breezedude.de/api/ota/gs-manifest"
+        default "https://lsteiner13.github.io/breezedudeGS_firmware/normal/manifest.json"
+        help
+            Entries may carry complete https:// URLs in "bin" and "www". The
+            captive portal build uses .../captive/manifest.json, see
+            sdkconfig.defaults.captive and docs/UPDATE_SERVER.md.
 
     config BDGS_FW_CHANNEL_PREFIX
         string "Update channel prefix ('-stable' / '-beta' is appended)"
