@@ -3,10 +3,18 @@
 #include "Arduino.h"
 #include "esp_crt_bundle.h"
 #include "esp_log.h"
+#include "mbedtls/ssl.h"
 
 static const char* TAG = "httpclient";
 
 static constexpr int MAX_REDIRECTS = 5;
+
+// esp-tls sets VERIFY_REQUIRED and then calls this to attach the CA bundle;
+// overriding the mode here turns the verification off (HTTPClient::setInsecure).
+static esp_err_t attach_no_verify(void* conf) {
+  mbedtls_ssl_conf_authmode((mbedtls_ssl_config*)conf, MBEDTLS_SSL_VERIFY_NONE);
+  return ESP_OK;
+}
 
 // --- body reader ------------------------------------------------------------
 void HttpBodyStream::attach(esp_http_client_handle_t handle, int64_t content_length) {
@@ -97,7 +105,8 @@ int HTTPClient::request(esp_http_client_method_t method, const uint8_t* body, si
   cfg.keep_alive_enable = false;
   cfg.skip_cert_common_name_check = false;
   if (url_.startsWith("https://")) {
-    cfg.crt_bundle_attach = esp_crt_bundle_attach;
+    cfg.crt_bundle_attach = insecure_ ? attach_no_verify : esp_crt_bundle_attach;
+    if (insecure_) cfg.skip_cert_common_name_check = true;
   }
 
   handle_ = esp_http_client_init(&cfg);

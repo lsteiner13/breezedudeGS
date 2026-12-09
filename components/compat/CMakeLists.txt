@@ -23,5 +23,6 @@ idf_component_register(
         esp_wifi
         esp-tls
         lwip
+        mbedtls
         nvs_flash
 )

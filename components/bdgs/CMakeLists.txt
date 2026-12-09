@@ -18,6 +18,7 @@ idf_component_register(
         "radio/fanet_sched.cpp"
         "net/bd_net.cpp"
         "net/bd_diag.cpp"
+        "net/bd_captive.cpp"
         "web/bd_http.cpp"
         "web/bd_ws_api.cpp"
         "web/bd_ws_out.cpp"

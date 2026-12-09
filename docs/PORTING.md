@@ -249,3 +249,22 @@ Bugs the rollout test found and fixed:
 - Sleep current draw (no meter on the bench) and the C6 pin map (placeholders).
 - `gpio_install_isr_service() already installed` appears twice at boot. That is
   RadioLib's own HAL probing two module types; harmless.
+
+## Captive portal login (KitzSki fork)
+
+Ported from `src/captive_portal.cpp` of the kitzGS fork to `net/bd_captive.cpp`.
+
+- `bd_captive_tick()` runs in the net task before the internet check: a plain
+  http request to the Microsoft connect-test file after every WiFi connect, then
+  every 10 minutes (every 30 s after a failure). Anything but the expected text
+  - a redirect, the portal's own page - means "portal"; the login URL is then
+  requested over https and the check repeated.
+- The login request does not verify the certificate (`HTTPClient::setInsecure()`,
+  added to the compat layer), as in the Arduino build. It only starts with enough
+  heap for a TLS handshake, like the diagnostic reports.
+- `bd_fwupdate_check()` runs only while the last check found internet
+  (`bd_captive_internet_ready()`), as before.
+- Differences to the Arduino code: the first check repeats after every WiFi
+  reconnect (it ran once per boot), and the log lines are written properly.
+- URLs, marker texts and intervals: `idf.py menuconfig` -> "Captive portal
+  login" (`CONFIG_BDGS_CAPTIVE_*`). Off: `CONFIG_BDGS_CAPTIVE_PORTAL=n`.

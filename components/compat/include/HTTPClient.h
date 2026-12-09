@@ -70,6 +70,9 @@ class HTTPClient {
   void setFollowRedirects(followRedirects_t mode) { follow_ = mode; }
   void setReuse(bool) {}
   void setUserAgent(const String& agent) { user_agent_ = agent; }
+  // Accept any server certificate (https only). For endpoints whose certificate
+  // cannot be known in advance, e.g. a hotel/lift captive portal login.
+  void setInsecure() { insecure_ = true; }
 
   int GET();
   int POST(const String& payload);
@@ -93,4 +96,5 @@ class HTTPClient {
   int64_t content_length_ = -1;
   uint16_t timeout_ms_ = 10000;
   followRedirects_t follow_ = HTTPC_DISABLE_FOLLOW_REDIRECTS;
+  bool insecure_ = false;
 };

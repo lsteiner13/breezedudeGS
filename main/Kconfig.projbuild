@@ -126,7 +126,7 @@ menu "Breezedude GS features"
 
     config BDGS_FW_MANIFEST_URL
         string "Ground station firmware manifest (self update)"
-        default "https://lsteiner13.github.io/breezedudeGS_firmware/normal/manifest.json"
+        default "https://lsteiner13.github.io/breezedudeGS_firmware/captive/manifest.json"
         help
             Entries may carry complete https:// URLs in "bin" and "www". The
             captive portal build uses .../captive/manifest.json, see
@@ -243,5 +243,58 @@ menu "Breezedude GS power management"
         help
             Gives the serial provisioning handshake and the first OTA check room
             to breathe before sleeping starts.
+
+endmenu
+
+menu "Captive portal login"
+
+    config BDGS_CAPTIVE_PORTAL
+        bool "Log in to a WiFi captive portal automatically"
+        default y
+        help
+            Some uplinks (e.g. the KitzSki lift WiFi) hand out an address but
+            block the internet until a login page was opened. The station
+            checks for real internet after every WiFi connect and then every
+            few minutes; if the check is answered by a portal instead, it
+            requests the login URL below. Self-update is only checked while
+            the internet is reachable.
+
+    config BDGS_CAPTIVE_CHECK_URL
+        string "Connectivity check URL (plain http)"
+        depends on BDGS_CAPTIVE_PORTAL
+        default "http://www.msftconnecttest.com/connecttest.txt"
+        help
+            Must answer 200 with the text below on a working uplink. Do not
+            use a generate_204 URL: some portals answer it with 204 as well.
+
+    config BDGS_CAPTIVE_CHECK_MARKER
+        string "Text the connectivity check must contain"
+        depends on BDGS_CAPTIVE_PORTAL
+        default "Microsoft Connect Test"
+
+    config BDGS_CAPTIVE_LOGIN_URL
+        string "Portal login URL (GET)"
+        depends on BDGS_CAPTIVE_PORTAL
+        default "https://hotspot.hotainment.one/login?username=KitzSki&dst=%2F%3Fnc%3D0"
+        help
+            Recorded from the browser login. The certificate of this https
+            request is not verified.
+
+    config BDGS_CAPTIVE_LOGIN_MARKER
+        string "Text of the login answer that means success"
+        depends on BDGS_CAPTIVE_PORTAL
+        default "You are logged in"
+
+    config BDGS_CAPTIVE_CHECK_INTERVAL_MIN
+        int "Recheck interval while online (minutes)"
+        depends on BDGS_CAPTIVE_PORTAL
+        default 10
+        range 1 120
+
+    config BDGS_CAPTIVE_RETRY_S
+        int "Retry interval after a failed check or login (seconds)"
+        depends on BDGS_CAPTIVE_PORTAL
+        default 30
+        range 10 600
 
 endmenu

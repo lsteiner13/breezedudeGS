@@ -8,6 +8,7 @@
 #include <lwip/tcpip.h>
 #include <lwip/udp.h>
 
+#include "bd_captive.h"
 #include "bd_console.h"
 #include "bd_fwupdate.h"
 #include "bd_power.h"
@@ -1012,6 +1013,7 @@ static void track_link_quality() {
 static void net_tick() {
   const bool connected = bd_net_sta_connected();
   const bool apWanted = ap_wanted(connected);
+  if (!connected) bd_captive_link_lost();
 
   if (restartAP) {
     restartAP = false;
@@ -1084,8 +1086,10 @@ static void net_tick() {
     // Both are HTTP requests of seconds; a running sensor update needs the
     // net task for its own calls and gets it first.
     if (!ota_gs_busy()) {
+      // Behind a captive portal first: the checks below need real internet.
+      bd_captive_tick();
       update_internet_status();
-      bd_fwupdate_check(false);
+      if (bd_captive_internet_ready()) bd_fwupdate_check(false);
     }
   }
 }
